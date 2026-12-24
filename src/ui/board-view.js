@@ -175,11 +175,14 @@ export class BoardView {
     return true;
   }
 
-  _clearDragGhost() {
-    if (this._dragState?.ghostEl) {
-      this._dragState.ghostEl.remove();
-      this._dragState.ghostEl = null;
+  _clearDragGhost(dragState = this._dragState) {
+    if (dragState?.ghostEl) {
+      dragState.ghostEl.remove();
+      dragState.ghostEl = null;
     }
+    // Defensive sweep: a drag ghost must never outlive its drag, otherwise
+    // every drop would leave a duplicate piece stuck on the board.
+    document.querySelectorAll('.drag-ghost').forEach((el) => el.remove());
   }
 
   _cancelMobileTimer() {
@@ -376,7 +379,10 @@ export class BoardView {
     this._dragState = null;
 
     if (drag.dragging) {
-      this._clearDragGhost();
+      // Pass the captured drag state explicitly: this._dragState is already
+      // null here, so clearing via this._dragState would leave the ghost
+      // element in the document as a duplicate piece at the drop point.
+      this._clearDragGhost(drag);
       const targetSq = this._getSquareAtPoint(e.clientX, e.clientY);
       if (targetSq && targetSq !== drag.from && this._attemptMove(drag.from, targetSq)) {
         return;

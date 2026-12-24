@@ -115,7 +115,10 @@ export class StockfishAdapter extends EngineAdapter {
     this._listeners.add(captureListener);
 
     try {
-      const uciReady = this._waitFor((l) => l === 'uciok', 35000, 'uciok');
+      // The Full build embeds a ~99 MB neural net in its .wasm file, so the
+      // first compile can take well over half a minute on slower machines.
+      const loadTimeoutMs = (this.meta.approxBytes || 0) > 50 * 1024 * 1024 ? 180000 : 60000;
+      const uciReady = this._waitFor((l) => l === 'uciok', loadTimeoutMs, 'uciok');
       this._send('uci');
       await uciReady;
     } finally {
@@ -143,7 +146,7 @@ export class StockfishAdapter extends EngineAdapter {
     return this.capabilities;
   }
 
-  async waitReady(timeoutMs = 20000) {
+  async waitReady(timeoutMs = 60000) {
     const readyPromise = this._waitFor((l) => l === 'readyok', timeoutMs, 'readyok');
     this._send('isready');
     await readyPromise;

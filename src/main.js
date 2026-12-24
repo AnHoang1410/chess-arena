@@ -122,8 +122,13 @@ function createEngineAdapterInstance(meta) {
   return new StockfishAdapter(meta);
 }
 
-function disposeActiveEngine() {
-  state.searchGen += 1;
+function disposeActiveEngine({ invalidateSearch = true } = {}) {
+  // Bumping searchGen cancels any in-flight engine turn. Callers that are
+  // themselves part of the current engine turn (ensureEngineReady respawning
+  // the engine) must pass invalidateSearch: false, otherwise the turn that
+  // asked for the engine would see its generation change after loading and
+  // silently give up, leaving the UI stuck on "Loading chess engine...".
+  if (invalidateSearch) state.searchGen += 1;
   state.isAiThinking = false;
   state.isAnalyzing = false;
   if (state.engineAdapter) {
@@ -159,18 +164,29 @@ async function ensureEngineReady(aiCfg) {
     state.activeNnueName !== desiredNnue;
 
   if (needsRespawn) {
-    disposeActiveEngine();
+    disposeActiveEngine({ invalidateSearch: false });
     state.engineError = '';
-    updateGameStatusUi('Loading chess engine...');
+    const isLargeEngine = (targetMeta.approxBytes || 0) > 50 * 1024 * 1024;
+    updateGameStatusUi(
+      isLargeEngine
+        ? 'Loading chess engine... (first load of the full engine can take a minute)'
+        : 'Loading chess engine...'
+    );
     const instance = createEngineAdapterInstance(targetMeta);
-    const caps = await instance.init({
-      nnueFileName: desiredNnue,
-      onCriticalError: (msg) => {
-        state.engineError = msg;
-        showToast(`Engine Error: ${msg}`, 'error', 6000);
-        updateGameStatusUi();
-      },
-    });
+    let caps;
+    try {
+      caps = await instance.init({
+        nnueFileName: desiredNnue,
+        onCriticalError: (msg) => {
+          state.engineError = msg;
+          showToast(`Engine Error: ${msg}`, 'error', 6000);
+          updateGameStatusUi();
+        },
+      });
+    } catch (err) {
+      try { instance.dispose(); } catch {}
+      throw err;
+    }
     state.engineAdapter = instance;
     state.engineCapabilities = caps;
     state.activeEngineId = targetMeta.id;
