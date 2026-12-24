@@ -1,0 +1,10 @@
+# Downloaded / imported chess engines (install them from Settings > Engine Manager)
+engines/*
+!engines/.gitkeep
+*.part
+
+# Local clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

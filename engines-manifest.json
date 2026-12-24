@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "allowedHosts": [
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+    "raw.githubusercontent.com",
+    "unpkg.com",
+    "cdn.jsdelivr.net"
+  ],
+  "engines": [
+    {
+      "id": "stockfish-19-lite-st",
+      "name": "Stockfish 19 Lite (Single-Threaded)",
+      "family": "stockfish",
+      "version": "19.0.2",
+      "adapterType": "stockfish",
+      "directory": "stockfish-19-lite-st",
+      "entryFile": "stockfish-19-lite-single.js",
+      "multiThreaded": false,
+      "requiresCOI": false,
+      "approxBytes": 1874331,
+      "recommendedFor": "Recommended for Mobile, low-RAM devices, and fallback browsers.",
+      "memoryWarning": false,
+      "supportsVariants": false,
+      "supportsExternalNnue": false,
+      "files": [
+        {
+          "name": "stockfish-19-lite-single.js",
+          "kind": "js",
+          "approxBytes": 28360,
+          "urls": [
+            "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-lite-single.js",
+            "https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js"
+          ]
+        },
+        {
+          "name": "stockfish-19-lite-single.wasm",
+          "kind": "wasm",
+          "approxBytes": 1845971,
+          "urls": [
+            "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-lite-single.wasm",
+            "https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stockfish-19-lite-mt",
+      "name": "Stockfish 19 Lite (Multi-Threaded)",
+      "family": "stockfish",
+      "version": "19.0.2",
+      "adapterType": "stockfish",
+      "directory": "stockfish-19-lite-mt",
+      "entryFile": "stockfish-19-lite.js",
+      "multiThreaded": true,
+      "requiresCOI": true,
+      "approxBytes": 1731173,
+      "recommendedFor": "Fast lightweight engine when cross-origin isolation is active.",
+      "memoryWarning": false,
+      "supportsVariants": false,
+      "supportsExternalNnue": false,
+      "files": [
+        {
+          "name": "stockfish-19-lite.js",
+          "kind": "js",
+          "approxBytes": 33556,
+          "urls": [
+            "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-lite.js",
+            "https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite.js"
+          ]
+        },
+        {
+          "name": "stockfish-19-lite.wasm",
+          "kind": "wasm",
+          "approxBytes": 1697617,
+          "urls": [
+            "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-lite.wasm",
+            "https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite.wasm"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stockfish-19-full-st",
+      "name": "Stockfish 19 Full (Single-Threaded)",
+      "family": "stockfish",
+      "version": "19.0.2",
+      "adapterType": "stockfish",
+      "directory": "stockfish-19-full-st",
+      "entryFile": "stockfish-19-single.js",
+      "multiThreaded": false,
+      "requiresCOI": false,
+      "approxBytes": 99197314,
+      "recommendedFor": "Full neural net strength when SharedArrayBuffer is unavailable.",
+      "memoryWarning": true,
+      "supportsVariants": false,
+      "supportsExternalNnue": false,
+      "files": [
+        {
+          "name": "stockfish-19-single.js",
+          "kind": "js",
+          "approxBytes": 28260,
+          "urls": [
+            "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-single.js",
+            "https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-single.js"
+          ]
+        },
+        {
+          "name": "stockfish-19-single.wasm",
+          "kind": "wasm",
+          "approxBytes": 99169054,
+          "urls": [
+            "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19-single.wasm",
+            "https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-single.wasm"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stockfish-19-full-mt",
+      "name": "Stockfish 19 Full (Multi-Threaded)",
+      "family": "stockfish",
+      "version": "19.0.2",
+      "adapterType": "stockfish",
+      "directory": "stockfish-19-full-mt",
+      "entryFile": "stockfish-19.js",
+      "multiThreaded": true,
+      "requiresCOI": true,
+      "approxBytes": 99109561,
+      "recommendedFor": "Maximum strength on desktop PCs with multiple CPU cores.",
+      "memoryWarning": true,
+      "supportsVariants": false,
+      "supportsExternalNnue": false,
+      "files": [
+        {
+          "name": "stockfish-19.js",
+          "kind": "js",
+          "approxBytes": 33456,
+          "urls": [
+            "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19.js",
+            "https://unpkg.com/stockfish@19.0.2/bin/stockfish-19.js"
+          ]
+        },
+        {
+          "name": "stockfish-19.wasm",
+          "kind": "wasm",
+          "approxBytes": 99076105,
+          "urls": [
+            "https://github.com/nmrugg/stockfish.js/releases/download/v19.0.2/stockfish-19.wasm",
+            "https://unpkg.com/stockfish@19.0.2/bin/stockfish-19.wasm"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fairy-stockfish-nnue",
+      "name": "Fairy-Stockfish NNUE WASM",
+      "family": "fairy-stockfish",
+      "version": "1.1.12",
+      "adapterType": "fairy",
+      "directory": "fairy-stockfish",
+      "entryFile": "stockfish.js",
+      "multiThreaded": true,
+      "requiresCOI": true,
+      "approxBytes": 1705600,
+      "recommendedFor": "Traditional chess (UCI_Variant=chess) and future chess variants. Optional .nnue file supported.",
+      "memoryWarning": false,
+      "supportsVariants": true,
+      "supportsExternalNnue": true,
+      "files": [
+        {
+          "name": "stockfish.js",
+          "kind": "js",
+          "approxBytes": 64276,
+          "urls": [
+            "https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/stockfish.js",
+            "https://unpkg.com/fairy-stockfish-nnue.wasm@1.1.12/stockfish.js"
+          ]
+        },
+        {
+          "name": "stockfish.wasm",
+          "kind": "wasm",
+          "approxBytes": 1635778,
+          "urls": [
+            "https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/stockfish.wasm",
+            "https://unpkg.com/fairy-stockfish-nnue.wasm@1.1.12/stockfish.wasm"
+          ]
+        },
+        {
+          "name": "stockfish.worker.js",
+          "kind": "js",
+          "approxBytes": 3318,
+          "urls": [
+            "https://cdn.jsdelivr.net/npm/fairy-stockfish-nnue.wasm@1.1.12/stockfish.worker.js",
+            "https://unpkg.com/fairy-stockfish-nnue.wasm@1.1.12/stockfish.worker.js"
+          ]
+        }
+      ]
+    }
+  ]
+}
