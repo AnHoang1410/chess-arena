@@ -5,9 +5,9 @@
 
 function piecePalette(color) {
   if (color === 'w') {
-    return { fill: '#f8fafc', stroke: '#1e293b', detail: '#cbd5e1', strokeWidth: '1.6' };
+    return { fill: '#fffdf4', stroke: '#202e2b', detail: '#d1d7ca', strokeWidth: '1.6' };
   }
-  return { fill: '#1e293b', stroke: '#0f172a', detail: '#94a3b8', strokeWidth: '1.5' };
+  return { fill: '#202e2b', stroke: '#0c1917', detail: '#aebcb2', strokeWidth: '1.5' };
 }
 
 function wrap(inner) {
