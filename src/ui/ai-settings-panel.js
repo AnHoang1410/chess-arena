@@ -15,6 +15,13 @@ export function renderAiSettingsForm({
   onGoToEngineManager,
   onChange,
 }) {
+  const advanced = document.createElement('details');
+  advanced.open = Boolean(container.querySelector('.advanced-options[open]'));
+  advanced.className = 'advanced-options';
+  advanced.innerHTML = '<summary>Advanced engine options</summary>';
+  const advancedGrid = document.createElement('div');
+  advancedGrid.className = 'form-grid';
+  advanced.appendChild(advancedGrid);
   container.innerHTML = '';
 
   const coi = isCrossOriginIsolated();
@@ -87,7 +94,7 @@ export function renderAiSettingsForm({
         ${selectedMeta.nnueFiles.map((n) => `<option value="${n.name}" ${aiConfig.nnueFileName === n.name ? 'selected' : ''}>${n.name}</option>`).join('')}
       </select>
     `;
-    grid.appendChild(nnueField);
+    advancedGrid.appendChild(nnueField);
   }
 
   // Player Color (for next new game if already in match)
@@ -112,13 +119,13 @@ export function renderAiSettingsForm({
     <input type="range" data-k="threads" min="1" max="${threadsMax}" step="1" value="${clampedThreads}" ${isEngineMt ? '' : 'disabled'}>
     <span class="hint-text">
       ${isEngineMt
-        ? 'Sent before Hash. Recommended safe default: CPU cores minus 1.'
+        ? 'Leave one CPU core free for other tasks.'
         : !coi
           ? 'Locked to 1 because crossOriginIsolated (SharedArrayBuffer) is false.'
           : 'Locked to 1 because the selected engine is Single-Threaded.'}
     </span>
   `;
-  grid.appendChild(threadsField);
+  advancedGrid.appendChild(threadsField);
 
   // Hash
   const hashField = document.createElement('div');
@@ -129,9 +136,9 @@ export function renderAiSettingsForm({
     <select data-k="hash">
       ${HASH_OPTIONS.filter((h) => h <= hashMaxOpt).map((h) => `<option value="${h}" ${Number(aiConfig.hash) === h ? 'selected' : ''}>${h} MB</option>`).join('')}
     </select>
-    <span class="hint-text">Default: 32 MB on Mobile, 128 MB on PC. Always configured after Threads.</span>
+    <span class="hint-text">Default: 32 MB on Mobile, 128 MB on PC.</span>
   `;
-  grid.appendChild(hashField);
+  advancedGrid.appendChild(hashField);
 
   // MultiPV
   const mpvField = document.createElement('div');
@@ -143,7 +150,7 @@ export function renderAiSettingsForm({
     <input type="range" data-k="multiPV" min="1" max="${mpvMax}" step="1" value="${currentMpv}">
     <span class="hint-text" style="color:var(--warn);">Note: Setting MultiPV above 1 may reduce optimal move strength and search speed.</span>
   `;
-  grid.appendChild(mpvField);
+  advancedGrid.appendChild(mpvField);
 
   // Search Limit Mode
   const limitModeField = document.createElement('div');
@@ -155,7 +162,7 @@ export function renderAiSettingsForm({
       <option value="depth" ${aiConfig.searchLimitMode === 'depth' ? 'selected' : ''}>Search Depth (plies)</option>
     </select>
   `;
-  grid.appendChild(limitModeField);
+  advancedGrid.appendChild(limitModeField);
 
   // Move Time or Depth value
   const limitValField = document.createElement('div');
@@ -171,7 +178,7 @@ export function renderAiSettingsForm({
       <input type="number" data-k="moveTimeSec" min="0.2" max="30" step="0.1" value="${aiConfig.moveTimeSec}">
     `;
   }
-  grid.appendChild(limitValField);
+  advancedGrid.appendChild(limitValField);
 
   // Strength controls
   if (hasSkill) {
@@ -180,7 +187,7 @@ export function renderAiSettingsForm({
     skillField.innerHTML = `
       <label>Skill Level: <strong>${currentSkill}</strong> (${skillMin} to ${skillMax})</label>
       <input type="range" data-k="skillLevel" min="${skillMin}" max="${skillMax}" step="1" value="${currentSkill}" ${aiConfig.limitStrength && hasElo ? 'disabled' : ''}>
-      <span class="hint-text">${aiConfig.limitStrength ? 'Disabled while UCI_LimitStrength is active.' : 'Higher values play stronger.'}</span>
+      <span class="hint-text">${aiConfig.limitStrength ? 'Turn off the Elo limit to adjust skill.' : 'Higher values play stronger.'}</span>
     `;
     grid.appendChild(skillField);
   }
@@ -190,10 +197,10 @@ export function renderAiSettingsForm({
     eloField.className = 'form-field';
     eloField.innerHTML = `
       <div class="toggle-row">
-        <span style="font-size:0.84rem;font-weight:600;">Limit Strength (UCI_LimitStrength)</span>
-        <input type="checkbox" data-k="limitStrength" ${aiConfig.limitStrength ? 'checked' : ''}>
+        <span style="font-size:0.84rem;font-weight:600;">Limit strength by Elo</span>
+        <input type="checkbox" aria-label="Limit strength by Elo" data-k="limitStrength" ${aiConfig.limitStrength ? 'checked' : ''}>
       </div>
-      <label style="margin-top:4px;">UCI_Elo: <strong>${currentElo}</strong> (${eloMin} to ${eloMax})</label>
+      <label style="margin-top:4px;">Elo: <strong>${currentElo}</strong> (${eloMin} to ${eloMax})</label>
       <input type="range" data-k="elo" min="${eloMin}" max="${eloMax}" step="10" value="${currentElo}" ${aiConfig.limitStrength ? '' : 'disabled'}>
     `;
     grid.appendChild(eloField);
@@ -206,10 +213,10 @@ export function renderAiSettingsForm({
   linesToggle.style.marginTop = '14px';
   linesToggle.innerHTML = `
     <div>
-      <div style="font-size:0.86rem;font-weight:650;">Show Engine Lines Panel</div>
-      <div class="hint-text" style="margin:0;">Displays top principal variations and evaluation score (White's perspective).</div>
+      <div style="font-size:0.86rem;font-weight:650;">Show engine lines</div>
+      <div class="hint-text" style="margin:0;">Show suggested moves and scores from White’s perspective.</div>
     </div>
-    <input type="checkbox" data-k="showEngineLines" ${aiConfig.showEngineLines ? 'checked' : ''}>
+    <input type="checkbox" aria-label="Show engine lines" data-k="showEngineLines" ${aiConfig.showEngineLines ? 'checked' : ''}>
   `;
   container.appendChild(linesToggle);
 
@@ -218,12 +225,17 @@ export function renderAiSettingsForm({
     capNote.className = 'hint-text';
     capNote.style.marginTop = '10px';
     capNote.textContent = `Active UCI engine: ${activeCapabilities.name} (${supportedOpts.size} options reported before uciok).`;
-    container.appendChild(capNote);
+    advanced.appendChild(capNote);
   }
+
+  container.appendChild(advanced);
 
   // Bind controls
   container.querySelectorAll('[data-k]').forEach((input) => {
     const key = input.dataset.k;
+    input.id = `${container.id}-${key}`;
+    const label = input.closest('.toggle-row, .form-field')?.querySelector('label');
+    if (label) label.htmlFor = input.id;
     const isRange = input.type === 'range';
     const eventName = input.type === 'checkbox' || input.tagName === 'SELECT' ? 'change' : isRange ? 'input' : 'change';
     input.addEventListener(eventName, () => {

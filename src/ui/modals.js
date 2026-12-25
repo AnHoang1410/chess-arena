@@ -17,12 +17,35 @@ export function showToast(message, type = 'info', durationMs = 3600) {
   }, durationMs);
 }
 
-export function showModal({ title, bodyHtml = '', wide = false, rotated180 = false, closeOnBackdrop = true, actions = [] }) {
-  const root = document.getElementById('modal-root');
-  return new Promise((resolve) => {
-    const backdrop = document.createElement('div');
-    backdrop.className = 'modal-backdrop';
+// Native modal focus handling keeps keyboard input inside the current dialog.
+export function mountDialog(content, onDismiss, dismissible = true) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'modal-backdrop';
+  dialog.setAttribute('aria-label', content.querySelector('h3').textContent);
+  dialog.appendChild(content);
+  document.getElementById('modal-root').appendChild(dialog);
+  const close = () => {
+    dialog.close();
+    dialog.remove();
+  };
+  const dismiss = () => {
+    if (!dismissible) return;
+    close();
+    onDismiss?.();
+  };
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    dismiss();
+  });
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dismiss();
+  });
+  dialog.showModal();
+  return close;
+}
 
+export function showModal({ title, bodyHtml = '', wide = false, rotated180 = false, closeOnBackdrop = true, actions = [] }) {
+  return new Promise((resolve) => {
     const dialog = document.createElement('div');
     dialog.className = `modal-dialog${wide ? ' wide' : ''}${rotated180 ? ' rotated-180' : ''}`;
 
@@ -37,7 +60,7 @@ export function showModal({ title, bodyHtml = '', wide = false, rotated180 = fal
     dialog.appendChild(bodyWrap);
 
     const close = (value = null) => {
-      backdrop.remove();
+      unmount();
       resolve(value);
     };
 
@@ -54,19 +77,11 @@ export function showModal({ title, bodyHtml = '', wide = false, rotated180 = fal
       dialog.appendChild(actionBar);
     }
 
-    if (closeOnBackdrop) {
-      backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) close(null);
-      });
-    }
-
-    backdrop.appendChild(dialog);
-    root.appendChild(backdrop);
+    const unmount = mountDialog(dialog, () => resolve(null), closeOnBackdrop);
   });
 }
 
 export function showPromotionModal(adapter, color, rotated180 = false) {
-  const root = document.getElementById('modal-root');
   const pieces = [
     { type: 'q', label: 'Queen' },
     { type: 'r', label: 'Rook' },
@@ -75,9 +90,6 @@ export function showPromotionModal(adapter, color, rotated180 = false) {
   ];
 
   return new Promise((resolve) => {
-    const backdrop = document.createElement('div');
-    backdrop.className = 'modal-backdrop';
-
     const dialog = document.createElement('div');
     dialog.className = `modal-dialog${rotated180 ? ' rotated-180' : ''}`;
 
@@ -95,7 +107,7 @@ export function showPromotionModal(adapter, color, rotated180 = false) {
     grid.className = 'promo-grid';
 
     const finish = (choice) => {
-      backdrop.remove();
+      unmount();
       resolve(choice);
     };
 
@@ -117,11 +129,6 @@ export function showPromotionModal(adapter, color, rotated180 = false) {
     cancelRow.appendChild(cancelBtn);
     dialog.appendChild(cancelRow);
 
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) finish(null);
-    });
-
-    backdrop.appendChild(dialog);
-    root.appendChild(backdrop);
+    const unmount = mountDialog(dialog, () => resolve(null));
   });
 }

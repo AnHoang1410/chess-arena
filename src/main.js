@@ -25,7 +25,7 @@ import { FairyStockfishAdapter } from './engines/fairy-adapter.js';
 import { formatEvalScore } from './engines/uci-parser.js';
 import { BoardView } from './ui/board-view.js';
 import { ICONS, hydrateStaticIcons } from './ui/icons.js';
-import { showToast, showModal, showPromotionModal } from './ui/modals.js';
+import { showToast, showModal, showPromotionModal, mountDialog } from './ui/modals.js';
 import { EngineManagerPanel } from './ui/engine-manager.js';
 import { renderAiSettingsForm } from './ui/ai-settings-panel.js';
 
@@ -79,7 +79,6 @@ const state = {
 };
 
 const viewRoot = document.getElementById('view-root');
-const headerContext = document.getElementById('header-context');
 const btnHome = document.getElementById('btn-home');
 const btnTheme = document.getElementById('btn-theme');
 const btnSound = document.getElementById('btn-sound');
@@ -94,6 +93,12 @@ function updateChromeButtons() {
   soundEngine.enabled = Boolean(state.settings.soundEnabled);
   btnSound.innerHTML = soundEngine.enabled ? ICONS.volume : ICONS.mute;
   btnSound.title = soundEngine.enabled ? 'Mute Sound' : 'Unmute Sound';
+  btnTheme.setAttribute('aria-label', btnTheme.title);
+  btnSound.setAttribute('aria-label', btnSound.title);
+  const themeSelect = document.getElementById('sel-theme');
+  const soundToggle = document.getElementById('chk-sound');
+  if (themeSelect) themeSelect.value = state.settings.theme;
+  if (soundToggle) soundToggle.checked = soundEngine.enabled;
   btnMatchSettings.classList.toggle('hidden', !(state.route === 'game' && state.playMode === 'ai'));
 }
 
@@ -250,7 +255,20 @@ function syncBoardOrientationAndInteractivity() {
   updatePlayerStrips();
 }
 
-function navigateTo(route, options = {}) {
+async function confirmDiscardGame(action) {
+  if (!state.adapter.getLastMove() || state.adapter.getGameStatus().over) return true;
+  return showModal({
+    title: 'Leave this game?',
+    bodyHtml: '<p class="hint-text">Your current game will be lost.</p>',
+    actions: [
+      { label: 'Keep Playing', value: false },
+      { label: action, value: true, className: 'btn-danger' },
+    ],
+  });
+}
+
+async function navigateTo(route, options = {}) {
+  if (state.route === 'game' && !(await confirmDiscardGame('Leave Game'))) return;
   if (route !== 'game') {
     disposeActiveEngine();
     if (state.boardView) {
@@ -260,6 +278,7 @@ function navigateTo(route, options = {}) {
     state.playMode = null;
   }
 
+  window.scrollTo(0, 0);
   state.route = route;
   if (route === 'settings' && options.tab) {
     state.settingsTab = options.tab;
@@ -305,6 +324,7 @@ function startMatch(variantId, playMode) {
     state.playerColor = 'w';
   }
 
+  window.scrollTo(0, 0);
   state.route = 'game';
   updateChromeButtons();
   renderGameView();
@@ -596,10 +616,6 @@ async function applyLiveMatchAiChange(key, value, reRenderModalFn) {
 
 function openInGameAiSettingsModal() {
   if (state.route !== 'game' || state.playMode !== 'ai') return;
-  const root = document.getElementById('modal-root');
-  const backdrop = document.createElement('div');
-  backdrop.className = 'modal-backdrop';
-
   const dialog = document.createElement('div');
   dialog.className = 'modal-dialog wide';
   dialog.innerHTML = `
@@ -607,7 +623,7 @@ function openInGameAiSettingsModal() {
       <h3 style="margin:0;">In-Game AI Settings</h3>
       <button class="btn btn-sm" id="btn-close-live-ai">Close</button>
     </div>
-    <p class="hint-text" style="margin:0 0 12px;">Changes apply immediately without losing the current game. Active searches are stopped, updated options are sent, and the position is re-synced.</p>
+    <p class="hint-text" style="margin:0 0 12px;">Changes apply immediately without losing the current game.</p>
     <div id="live-ai-form-root"></div>
   `;
 
@@ -621,7 +637,7 @@ function openInGameAiSettingsModal() {
       activeCapabilities: state.engineCapabilities,
       isInGame: true,
       onGoToEngineManager: () => {
-        backdrop.remove();
+        close();
         navigateTo('settings', { tab: 'engines' });
       },
       onChange: (key, val, needsRerender) => {
@@ -631,13 +647,8 @@ function openInGameAiSettingsModal() {
   };
 
   renderForm();
-  dialog.querySelector('#btn-close-live-ai').addEventListener('click', () => backdrop.remove());
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) backdrop.remove();
-  });
-
-  backdrop.appendChild(dialog);
-  root.appendChild(backdrop);
+  const close = mountDialog(dialog);
+  dialog.querySelector('#btn-close-live-ai').addEventListener('click', close);
 }
 
 /* ==================== VIEW RENDERERS ==================== */
@@ -650,99 +661,53 @@ function renderCurrentView() {
 }
 
 function renderMenuView() {
-  headerContext.textContent = 'Offline WebAssembly Suite';
-  const installedCount = state.engines.filter((e) => e.installed).length;
-  const coi = isCrossOriginIsolated();
-  const tree = variantRegistry.getNavigationTree();
+  const hasEngine = state.engines.some((engine) => engine.installed);
+  const openEngines = () => navigateTo('settings', { tab: 'engines' });
+  const modes = [
+    { key: 'local', icon: ICONS.players, title: 'Local 2-Player', sub: 'Play a friend on this device' },
+    { key: 'ai', icon: ICONS.bot, title: 'Play vs AI', sub: hasEngine ? 'Challenge a chess engine' : 'Install a chess engine first' },
+  ];
 
-  viewRoot.innerHTML = '';
-
-  const hero = document.createElement('section');
-  hero.className = 'menu-hero';
-  hero.innerHTML = `
-    <div>
-      <h1>Play Chess Directly in Your Browser</h1>
-      <p>Run Stockfish 19 and Fairy-Stockfish WebAssembly locally with full offline support, responsive PC and Mobile controls, tactical arrow drawing, and an extensible variant architecture.</p>
-      <div class="diag-strip" style="margin:12px 0 0;">
-        <span class="badge ${coi ? 'badge-ready' : 'badge-danger'}">COI: ${coi ? 'Active' : 'Inactive'}</span>
-        <span class="badge ${installedCount > 0 ? 'badge-ready' : 'badge-dev'}">Engines Installed: ${installedCount}</span>
-        <span class="badge badge-info">Layout: ${state.effectiveLayout.toUpperCase()} (${state.settings.layoutMode})</span>
+  viewRoot.innerHTML = `
+    <section class="menu-hero">
+      <div class="menu-content">
+        <h1>Play Chess<span>.</span></h1>
+        <p>Choose your opponent to start a game.</p>
+        <div class="mode-list"></div>
+        <button id="hero-open-engines" class="engine-link">${ICONS.cpu} Engine Manager</button>
       </div>
-    </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <button id="hero-open-engines" class="btn btn-primary">${installedCount > 0 ? 'Manage Engines' : 'Install Chess Engine'}</button>
-    </div>
+    </section>
   `;
-  hero.querySelector('#hero-open-engines').addEventListener('click', () => {
-    navigateTo('settings', { tab: 'engines' });
-  });
-  viewRoot.appendChild(hero);
 
-  const grid = document.createElement('div');
-  grid.className = 'category-grid';
-
-  for (const cat of tree) {
-    const card = document.createElement('section');
-    card.className = 'category-card';
-    const catBadge = cat.status === 'ready'
-      ? `<span class="badge badge-ready">Ready</span>`
-      : `<span class="badge badge-dev">In Development</span>`;
-    card.innerHTML = `
-      <div>
-        <div class="category-header">
-          <h2 class="category-title">${cat.name}</h2>
-          ${catBadge}
-        </div>
-        <p class="category-desc" style="margin-top:6px;">${cat.description}</p>
-      </div>
-    `;
-
-    const modeList = document.createElement('div');
-    modeList.className = 'mode-list';
-    const variant = cat.variants[0];
-
-    const subModes = [
-      { key: 'ai', title: 'vs AI', sub: 'Play against local Stockfish 19 or Fairy-Stockfish engine.' },
-      { key: 'local', title: 'Local 2-Player', sub: 'Pass-and-play on one device with smart PC/Mobile rotation.' },
-      { key: 'multiplayer', title: 'Multiplayer', sub: 'Online room matchmaking and live clock sync.' },
-    ];
-
-    for (const sm of subModes) {
-      const modeStatus = cat.status === 'in_development' ? 'in_development' : (variant?.modes?.[sm.key] || 'in_development');
-      const isReady = modeStatus === 'ready';
-      const btn = document.createElement('button');
-      btn.className = `mode-btn${isReady ? '' : ' is-dev'}`;
-      btn.innerHTML = `
-        <div class="mode-btn-main">
-          <span class="mode-btn-title">${sm.title}</span>
-          <span class="mode-btn-sub">${isReady ? sm.sub : 'Planned feature (currently unavailable).'}</span>
-        </div>
-        <span class="badge ${isReady ? 'badge-ready' : 'badge-dev'}">${isReady ? 'Play' : 'In Development'}</span>
-      `;
-      btn.addEventListener('click', () => {
-        if (!isReady) {
-          navigateTo('dev', {
-            info: {
-              title: `${cat.name} — ${sm.title}`,
-              message: `${cat.name} (${sm.title}) is currently marked In Development. Online multiplayer and custom anime-style ability variants are intentionally not simulated yet.`,
-            },
-          });
-        } else {
-          startMatch(variant.id, sm.key);
-        }
-      });
-      modeList.appendChild(btn);
+  const list = viewRoot.querySelector('.mode-list');
+  for (const category of variantRegistry.getNavigationTree()) {
+    if (category.status !== 'ready') continue;
+    for (const variant of category.variants) {
+      if (variant.status !== 'ready') continue;
+      for (const mode of modes) {
+        if (variant.modes[mode.key] !== 'ready') continue;
+        const button = document.createElement('button');
+        button.className = 'mode-btn';
+        button.innerHTML = `
+          <span class="mode-icon">${mode.icon}</span>
+          <span class="mode-btn-main">
+            <strong>${variant.id === 'traditional' ? '' : variant.name + ' · '}${mode.title}</strong>
+            <span>${mode.sub}</span>
+          </span>
+          ${ICONS.arrowRight}
+        `;
+        button.addEventListener('click', () => {
+          if (mode.key === 'ai' && !hasEngine) openEngines();
+          else startMatch(variant.id, mode.key);
+        });
+        list.appendChild(button);
+      }
     }
-
-    card.appendChild(modeList);
-    grid.appendChild(card);
   }
-
-  viewRoot.appendChild(grid);
+  viewRoot.querySelector('#hero-open-engines').addEventListener('click', openEngines);
 }
 
 function renderDevPlaceholderView() {
-  headerContext.textContent = 'In Development';
   const info = state.devInfo || { title: 'In Development', message: 'Coming soon.' };
   viewRoot.innerHTML = `
     <div class="status-card">
@@ -759,8 +724,7 @@ function renderDevPlaceholderView() {
 }
 
 function renderGameView() {
-  const modeLabel = state.playMode === 'ai' ? 'vs AI' : 'Local 2-Player';
-  headerContext.textContent = `Traditional Chess • ${modeLabel}`;
+  const modeLabel = state.playMode === 'ai' ? 'Play vs AI' : 'Local 2-Player';
 
   viewRoot.innerHTML = `
     <div class="game-layout">
@@ -768,34 +732,28 @@ function renderGameView() {
         <div id="strip-top" class="player-strip"></div>
         <div id="board-mount"></div>
         <div id="strip-bottom" class="player-strip"></div>
-        <div class="hint-text" style="text-align:center;max-width:640px;">
-          ${state.effectiveLayout === 'mobile'
-            ? 'Mobile Controls: Tap piece to move (drag disabled). Long-press (~375ms) any square to draw arrows.'
-            : 'PC Controls: Click or drag pieces. Right-click drag to draw arrows; right-click square to highlight; left-click to clear.'}
-        </div>
       </div>
 
       <aside class="side-panel">
-        <div class="panel-card">
-          <div class="panel-header">
-            <h3 class="panel-title">${modeLabel} Match</h3>
-            <span class="badge badge-info">${state.effectiveLayout.toUpperCase()}</span>
+        <section class="panel-card match-card">
+          <div class="match-heading">
+            <h1>${modeLabel}</h1>
+            <div id="game-status-banner" class="game-status-banner" role="status"></div>
           </div>
-          <div id="game-status-banner" class="game-status-banner"></div>
           <div id="engine-error-box"></div>
           <div class="action-row">
             <button id="btn-undo" class="btn btn-sm">${ICONS.undo}<span>Undo</span></button>
-            <button id="btn-flip" class="btn btn-sm">${ICONS.flip}<span>Flip Board</span></button>
+            <button id="btn-flip" class="btn btn-sm ${state.playMode === 'local' ? 'hidden' : ''}">${ICONS.flip}<span>Flip Board</span></button>
             <button id="btn-new-game" class="btn btn-sm btn-primary">${ICONS.plus}<span>New Game</span></button>
             <button id="btn-resign" class="btn btn-sm btn-danger">${ICONS.flag}<span>Resign</span></button>
           </div>
           ${state.playMode === 'ai' ? `
-            <div class="toggle-row" style="margin-top:10px;">
-              <span style="font-size:0.83rem;font-weight:600;">Show Engine Lines</span>
+            <label class="toggle-row">
+              Show engine lines
               <input id="toggle-quick-lines" type="checkbox" ${state.matchAiConfig?.showEngineLines ? 'checked' : ''}>
-            </div>
+            </label>
           ` : ''}
-        </div>
+        </section>
 
         <div id="engine-lines-card" class="panel-card ${state.playMode === 'ai' && state.matchAiConfig?.showEngineLines ? '' : 'hidden'}">
           <div class="panel-header">
@@ -805,13 +763,20 @@ function renderGameView() {
           <div id="engine-lines-body" class="engine-lines-box"></div>
         </div>
 
-        <div class="panel-card">
+        <section class="panel-card history-card">
           <div class="panel-header">
-            <h3 class="panel-title">Move List</h3>
-            <span id="move-count-label" class="hint-text" style="margin:0;">0 plies</span>
+            <h2 class="panel-title">${ICONS.history} Move history</h2>
+            <span id="move-count-label" class="hint-text"></span>
           </div>
           <div id="move-list-scroll" class="move-list-scroll"></div>
-        </div>
+        </section>
+        <details class="controls-help">
+          <summary>Board controls</summary>
+          <p class="hint-text pc-help">Click or drag a piece to move. Right-click to mark a square or right-drag to draw an arrow. Left-click to clear marks.</p>
+          <p class="hint-text mobile-help">Tap a piece, then its destination. Hold a square to mark it, or hold and drag to draw an arrow. Tap to clear marks.</p>
+          ${state.playMode === 'local' ? `<p class="hint-text pc-help">The board flips after each move.</p>
+          <p class="hint-text mobile-help">Pieces rotate to face the active player.</p>` : ''}
+        </details>
       </aside>
     </div>
   `;
@@ -822,14 +787,12 @@ function renderGameView() {
   });
 
   viewRoot.querySelector('#btn-undo').addEventListener('click', handleUndo);
-  viewRoot.querySelector('#btn-new-game').addEventListener('click', startNewGameInCurrentMode);
+  viewRoot.querySelector('#btn-new-game').addEventListener('click', async () => {
+    if (await confirmDiscardGame('New Game')) startNewGameInCurrentMode();
+  });
   viewRoot.querySelector('#btn-resign').addEventListener('click', handleResign);
 
   const flipBtn = viewRoot.querySelector('#btn-flip');
-  flipBtn.disabled = state.playMode === 'local';
-  flipBtn.title = state.playMode === 'local'
-    ? 'Board rotation is automatic in Local 2-Player mode.'
-    : 'Flip board orientation';
   flipBtn.addEventListener('click', () => {
     state.manualFlip = !state.manualFlip;
     syncBoardOrientationAndInteractivity();
@@ -859,36 +822,24 @@ function updatePlayerStrips() {
   const turn = state.adapter.getTurn();
   const over = state.adapter.getGameStatus().over;
 
-  const describe = (color) => {
-    const colorName = color === 'w' ? 'White' : 'Black';
-    if (state.playMode === 'local') {
-      return { name: colorName, meta: 'Local Player' };
-    }
-    if (color === state.playerColor) return { name: `You (${colorName})`, meta: 'Human' };
-    const engMeta = getEngineById(state.matchAiConfig?.engineId, state.engines);
-    return {
-      name: engMeta ? `${engMeta.name}` : `AI (${colorName})`,
-      meta: state.matchAiConfig?.limitStrength
-        ? `UCI_Elo ${state.matchAiConfig.elo}`
-        : `Skill ${state.matchAiConfig?.skillLevel ?? 10}`,
-    };
-  };
-
   const renderStrip = (el, color) => {
-    const info = describe(color);
-    el.className = `player-strip${turn === color && !over ? ' active-turn' : ''}`;
+    const active = turn === color && !over;
+    const isEngine = state.playMode === 'ai' && color !== state.playerColor;
+    const side = color === 'w' ? 'White' : 'Black';
+    let name = state.playMode === 'local' ? side : `You (${side})`;
+    if (isEngine) {
+      const engine = getEngineById(state.matchAiConfig.engineId, state.engines);
+      name = engine?.name.replace(/ \((Single|Multi)-Threaded\)$/, '') || 'AI';
+    }
+    el.classList.toggle('active-turn', active);
     el.innerHTML = `
-      <div class="player-strip-info">
-        <span class="turn-dot ${color === 'w' ? 'white' : 'black'}"></span>
-        <div>
-          <div class="player-name">${info.name}</div>
-          <div class="player-meta">${info.meta}</div>
-        </div>
-      </div>
-      <span class="badge ${turn === color && !over ? 'badge-info' : ''}" style="${turn === color && !over ? '' : 'opacity:0.4;'}">
-        ${turn === color && !over ? 'Turn' : 'Wait'}
-      </span>
+      ${state.adapter.getPieceSvg(color, 'k')}
+      <span class="player-name"></span>
+      ${isEngine ? `<span class="player-meta">${state.matchAiConfig.limitStrength
+        ? 'Elo ' + state.matchAiConfig.elo : 'Skill ' + state.matchAiConfig.skillLevel}</span>` : ''}
+      ${active ? '<span class="turn-label">To move</span>' : ''}
     `;
+    el.querySelector('.player-name').textContent = name;
   };
 
   renderStrip(topEl, topColor);
@@ -901,6 +852,8 @@ function updateGameStatusUi(customMessage = '') {
   if (!banner || !state.adapter) return;
 
   const st = state.adapter.getGameStatus();
+  document.getElementById('btn-resign').disabled = st.over;
+  document.getElementById('btn-undo').disabled = !st.over && !state.adapter.getLastMove();
   banner.className = 'game-status-banner';
   if (customMessage) {
     banner.classList.add('thinking');
@@ -930,10 +883,10 @@ function updateMoveListUi() {
   if (!scroll || !state.adapter) return;
 
   const hist = state.adapter.getHistory();
-  if (countLbl) countLbl.textContent = `${hist.length} ${hist.length === 1 ? 'ply' : 'plies'}`;
+  if (countLbl) countLbl.textContent = `${hist.length} ${hist.length === 1 ? 'move' : 'moves'}`;
 
   if (hist.length === 0) {
-    scroll.innerHTML = `<div class="move-empty">No moves yet. Make your first move!</div>`;
+    scroll.innerHTML = `<div class="move-empty">${ICONS.history}No moves yet</div>`;
     return;
   }
 
@@ -952,7 +905,7 @@ function updateMoveListUi() {
       </tr>
     `;
   }
-  scroll.innerHTML = `<table class="move-table"><tbody>${rowsHtml}</tbody></table>`;
+  scroll.innerHTML = `<table class="move-table"><thead><tr><th>#</th><th>White</th><th>Black</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
   scroll.scrollTop = scroll.scrollHeight;
 }
 
@@ -992,7 +945,6 @@ function updateEngineLinesUi() {
 }
 
 function renderSettingsView() {
-  headerContext.textContent = 'Settings & Engine Manager';
   viewRoot.innerHTML = '';
 
   const header = document.createElement('div');
@@ -1000,7 +952,7 @@ function renderSettingsView() {
   header.innerHTML = `
     <div>
       <h2 style="margin:0;">Settings</h2>
-      <p class="hint-text" style="margin:4px 0 0;">All preferences are saved automatically in localStorage.</p>
+      <p class="hint-text" style="margin:4px 0 0;">Changes are saved on this device.</p>
     </div>
     <button id="settings-back" class="btn btn-sm">Back to Menu</button>
   `;
@@ -1017,6 +969,7 @@ function renderSettingsView() {
   for (const t of tabDefs) {
     const b = document.createElement('button');
     b.className = `tab-btn${state.settingsTab === t.id ? ' active' : ''}`;
+    b.setAttribute('aria-pressed', String(state.settingsTab === t.id));
     b.textContent = t.label;
     b.addEventListener('click', () => {
       state.settingsTab = t.id;
@@ -1031,14 +984,14 @@ function renderSettingsView() {
     sec.className = 'settings-section';
     sec.innerHTML = `
       <h3>Appearance & Input Mode</h3>
-      <p class="hint-text">Customize theme and force PC or Mobile interaction layouts for testing on any device.</p>
+      <p class="hint-text">Choose how the board looks and responds.</p>
       <div class="form-grid">
         <div class="form-field">
           <label for="sel-layout-mode">Input & Layout Mode</label>
           <select id="sel-layout-mode">
-            <option value="auto" ${state.settings.layoutMode === 'auto' ? 'selected' : ''}>Auto (detect via pointer: coarse &amp; hover: none)</option>
-            <option value="pc" ${state.settings.layoutMode === 'pc' ? 'selected' : ''}>PC (drag-and-drop + right-click arrows + board flip in 2P)</option>
-            <option value="mobile" ${state.settings.layoutMode === 'mobile' ? 'selected' : ''}>Mobile (tap-only + long-press arrows + piece rotation in 2P)</option>
+            <option value="auto" ${state.settings.layoutMode === 'auto' ? 'selected' : ''}>Auto (detect device)</option>
+            <option value="pc" ${state.settings.layoutMode === 'pc' ? 'selected' : ''}>PC (click or drag)</option>
+            <option value="mobile" ${state.settings.layoutMode === 'mobile' ? 'selected' : ''}>Mobile (tap to move)</option>
           </select>
           <span class="hint-text">Currently active mode: <strong>${state.effectiveLayout.toUpperCase()}</strong></span>
         </div>
@@ -1052,10 +1005,10 @@ function renderSettingsView() {
       </div>
       <div class="toggle-row" style="margin-top:16px;">
         <div>
-          <div style="font-size:0.88rem;font-weight:650;">Sound Effects (Web Audio API)</div>
-          <div class="hint-text" style="margin:0;">Synthesized offline move, capture, castling, check, and game-over sounds.</div>
+          <div style="font-size:0.88rem;font-weight:650;">Sound effects</div>
+          <div class="hint-text" style="margin:0;">Play sounds for moves, checks and game results.</div>
         </div>
-        <input id="chk-sound" type="checkbox" ${state.settings.soundEnabled ? 'checked' : ''}>
+        <input id="chk-sound" aria-label="Sound effects" type="checkbox" ${state.settings.soundEnabled ? 'checked' : ''}>
       </div>
     `;
     sec.querySelector('#sel-layout-mode').addEventListener('change', (e) => {
@@ -1087,6 +1040,7 @@ function renderSettingsView() {
             state.settings.ai.engineId = getRecommendedEngineId(list, state.effectiveLayout === 'mobile');
             saveSettings(state.settings);
           }
+          if (state.route === 'menu') renderMenuView();
         },
       });
     }

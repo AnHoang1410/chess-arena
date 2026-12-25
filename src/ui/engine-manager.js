@@ -244,27 +244,30 @@ export class EngineManagerPanel {
     section.className = 'settings-section';
     section.innerHTML = `
       <h3>Engine Manager</h3>
-      <p class="hint-text">Download official Stockfish 19 or Fairy-Stockfish WebAssembly packages directly into <code>./engines/</code> via your local server. Once installed, Chess Arena runs 100% offline.</p>
-      <div class="diag-strip">
-        <div class="diag-chip">
-          <span>crossOriginIsolated:</span>
-          <span class="badge ${coi ? 'badge-ready' : 'badge-danger'}">${coi ? 'true (SharedArrayBuffer OK)' : 'false (Single-Thread Only)'}</span>
+      <p class="hint-text">Install an engine once to play offline. Stockfish 19 Lite is a good starting point.</p>
+      <details>
+        <summary>Device and server details</summary>
+        <div class="diag-strip">
+          <div class="diag-chip">
+            <span>crossOriginIsolated:</span>
+            <span class="badge ${coi ? 'badge-ready' : 'badge-danger'}">${coi ? 'true (SharedArrayBuffer OK)' : 'false (Single-Thread Only)'}</span>
+          </div>
+          <div class="diag-chip">
+            <span>CPU Threads Detected:</span>
+            <strong>${threads}</strong>
+          </div>
+          <div class="diag-chip">
+            <span>Approx. Device RAM:</span>
+            <strong>${deviceMem}</strong>
+          </div>
+          <div class="diag-chip">
+            <span>Server:</span>
+            <strong>${this.serverType || 'local'}</strong>
+          </div>
         </div>
-        <div class="diag-chip">
-          <span>CPU Threads Detected:</span>
-          <strong>${threads}</strong>
-        </div>
-        <div class="diag-chip">
-          <span>Approx. Device RAM:</span>
-          <strong>${deviceMem}</strong>
-        </div>
-        <div class="diag-chip">
-          <span>Server:</span>
-          <strong>${this.serverType || 'local'}</strong>
-        </div>
-      </div>
+      </details>
       ${!coi ? `<div class="alert-box alert-danger"><strong>Cross-Origin Isolation is disabled.</strong> Multi-threaded engines and Fairy-Stockfish WASM require launching through <code>start.bat</code> / <code>start.command</code> so COOP/COEP headers are sent. You can still use Single-Threaded engines.</div>` : ''}
-      ${isMobile ? `<div class="alert-box alert-warn"><strong>Mobile Memory Advisory:</strong> Stockfish 19 Full builds are ~94.5 MB each and require substantial RAM inside the browser tab. For smoother performance and stability on phones, prefer <strong>Stockfish 19 Lite (~1.7 MB)</strong>.</div>` : ''}
+      ${isMobile ? `<div class="alert-box alert-warn">Stockfish 19 Full needs more memory. Use Lite on phones.</div>` : ''}
     `;
 
     const listEl = document.createElement('div');
@@ -290,7 +293,7 @@ export class EngineManagerPanel {
       const top = document.createElement('div');
       top.className = 'engine-card-top';
       top.innerHTML = `
-        <div style="flex:1;min-width:200px;">
+        <div style="flex:1 1 200px;min-width:0;">
           <div class="engine-card-title">${eng.name} ${statusBadge}</div>
           <div class="engine-card-sub">
             v${eng.version} | ${sizeText} | ${eng.multiThreaded ? 'Multi-Threaded' : 'Single-Threaded'}

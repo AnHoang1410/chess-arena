@@ -2,40 +2,33 @@
 <html lang="en" data-theme="dark" data-layout-mode="pc">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Chess Arena</title>
+  <link rel="icon" href="./assets/knight.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles/main.css">
 </head>
 <body>
   <div id="app" class="app-shell">
     <header class="topbar">
-      <div class="topbar-left">
-        <button id="btn-home" class="icon-btn" title="Main Menu" aria-label="Main Menu">
-          <span data-icon="crown"></span>
-        </button>
-        <div class="brand">
-          <span class="brand-title">Chess Arena</span>
-          <span id="header-context" class="brand-sub">Offline WebAssembly Suite</span>
-        </div>
-      </div>
-
+      <button id="btn-home" class="brand" title="Main Menu" aria-label="Chess Arena main menu">
+        <img src="./assets/knight.svg" alt="" width="34" height="38">
+        Chess Arena
+      </button>
       <div class="topbar-right">
-        <button id="btn-match-settings" class="pill-btn hidden" title="AI & Match Settings">
+        <button id="btn-match-settings" class="pill-btn hidden" aria-label="Match AI" title="AI & Match Settings">
           <span data-icon="sliders"></span>
-          <span>Match AI</span>
+          <span class="btn-label-desktop">Match AI</span>
         </button>
         <button id="btn-sound" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound"></button>
         <button id="btn-theme" class="icon-btn" title="Switch Light / Dark Mode" aria-label="Switch Theme"></button>
-        <button id="btn-global-settings" class="pill-btn" title="Open Settings & Engine Manager">
+        <button id="btn-global-settings" class="pill-btn" aria-label="Settings" title="Open Settings & Engine Manager">
           <span data-icon="settings"></span>
           <span class="btn-label-desktop">Settings</span>
         </button>
       </div>
     </header>
 
-    <main id="view-root" class="view-root">
-      <!-- Views rendered dynamically by src/main.js -->
-    </main>
+    <main id="view-root" class="view-root"></main>
 
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
     <div id="modal-root"></div>
